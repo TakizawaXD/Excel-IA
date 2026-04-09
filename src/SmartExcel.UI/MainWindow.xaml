@@ -1,0 +1,111 @@
+<ui:FluentWindow x:Class="SmartExcel.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:vm="clr-namespace:SmartExcel.UI.ViewModels"
+        xmlns:controls="clr-namespace:SmartExcel.UI.Controls"
+        xmlns:conv="clr-namespace:SmartExcel.UI.Converters"
+        Title="SmartExcel Architect" Height="800" Width="1200"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <conv:MathConverter x:Key="MathConverter"/>
+        <SolidColorBrush x:Key="ExcelGreen" Color="#107C41"/>
+    </Window.Resources>
+
+    <Window.DataContext>
+        <vm:ExcelViewModel/>
+    </Window.DataContext>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- Status Bar / Ribbon -->
+            <RowDefinition Height="Auto"/> <!-- Formula Bar -->
+            <RowDefinition Height="*"/>    <!-- Content -->
+            <RowDefinition Height="Auto"/> <!-- Footer -->
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Title="SmartExcel Architect" Grid.Row="0"/>
+
+        <!-- Formula Bar -->
+        <Border Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="#EEE" Padding="5">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ui:TextBox Text="{Binding SelectedCellAddress, Mode=OneWay}" IsReadOnly="True" Margin="0,0,5,0"/>
+                <ui:TextBox Grid.Column="1" Text="{Binding FormulaBarText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="f(x)"/>
+            </Grid>
+        </Border>
+
+        <!-- Main Content -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="40"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="25"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Column Headers -->
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden">
+                <ItemsControl ItemsSource="{Binding ColumnHeaders}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Width="100" BorderBrush="#EEE" BorderThickness="0,0,1,1" Background="#F8F9FA">
+                                <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Row Headers -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden">
+                <ItemsControl ItemsSource="{Binding RowHeaders}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Height="25" BorderBrush="#EEE" BorderThickness="0,0,1,1" Background="#F8F9FA">
+                                <TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Grid Content -->
+            <ScrollViewer Grid.Row="1" Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <Grid>
+                    <controls:SmartExcelGrid x:Name="ExcelGrid" 
+                                             Sheet="{Binding CurrentSheet}"
+                                             SelectedRow="{Binding SelectedRow, Mode=TwoWay}"
+                                             SelectedColumn="{Binding SelectedColumn, Mode=TwoWay}"
+                                             SelectionEndRow="{Binding SelectionEndRow, Mode=TwoWay}"
+                                             SelectionEndColumn="{Binding SelectionEndColumn, Mode=TwoWay}"
+                                             IsEditing="{Binding IsEditing, Mode=TwoWay}"/>
+                    
+                    <Canvas Visibility="{Binding IsEditing, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ui:TextBox x:Name="CellEditor" 
+                                    Width="100" Height="25"
+                                    Canvas.Left="{Binding ElementName=ExcelGrid, Path=SelectedColumn, Converter={StaticResource MathConverter}, ConverterParameter=100}"
+                                    Canvas.Top="{Binding ElementName=ExcelGrid, Path=SelectedRow, Converter={StaticResource MathConverter}, ConverterParameter=25}"
+                                    Text="{Binding EditText, UpdateSourceTrigger=PropertyChanged}"
+                                    BorderBrush="{StaticResource ExcelGreen}" BorderThickness="2"/>
+                    </Canvas>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Footer -->
+        <Border Grid.Row="3" Background="#F3F3F3" Padding="10,5">
+            <TextBlock Text="{Binding UpdateStatus}" FontSize="11"/>
+        </Border>
+    </Grid>
+</ui:FluentWindow>
